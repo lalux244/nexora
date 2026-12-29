@@ -96,38 +96,54 @@ let balance=0, playerName="Visitante", playerIcon="N", activePage="home";
 const main=document.getElementById("main");
 function updateBalance(){document.getElementById("coinBalance").textContent=balance}
 function gameCards(list){return `<section class="games">${list.map(g=>`<article class="game"><div class="thumb ${g.cls}">${g.emoji}</div><div class="gameinfo"><b>${g.name}</b><small>🌐 ${g.type} · Em breve</small><br><button class="play" onclick="alert('A experiência ${g.name} ainda está em construção!')">Ver experiência</button></div></article>`).join("")}</section>`}
-function render(page){
- activePage=page;document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page===page));
- if(page==="home") main.innerHTML=`<section class="welcome"><div><h1>Seu próximo mundo<br>começa aqui.</h1><p>Explore experiências, encontre amigos e crie aventuras no NEXORA.</p></div><div class="orb">🌌</div></section><div class="sectionhead"><h2>Experiências em destaque</h2><span class="sub">DESCUBRA ALGO NOVO</span></div>${gameCards(games)}<section class="panel"><div><b>✦ NEXO — a moeda do NEXORA</b><p>Use NEXO em itens, acessórios e personalizações quando a loja estiver disponível.</p></div><strong>Saldo: ${balance} NEXO</strong></section>`;
- if(page==="discover") main.innerHTML=`<h1 class="page-title">Descobrir experiências</h1><p class="muted">Explore os mundos disponíveis no NEXORA.</p>${gameCards(games)}`;
- if(page==="avatar") main.innerHTML=`<h1 class="page-title">Meu avatar</h1><p class="muted">Personalize sua identidade no NEXORA.</p><section class="contentcard"><div style="font-size:70px">${playerIcon==="N"?"🧑‍🚀":playerIcon}</div><h2>${playerName}</h2><p class="muted">Escolha um ícone para seu perfil:</p><div class="rowline">${["🧑‍🚀","😎","🐱","🤖","🦊","👾"].map(x=>`<button class="secondary" onclick="setIcon('${x}')">${x}</button>`).join("")}</div></section>`;
- if(page==="friends") main.innerHTML=`<h1 class="page-title">Amigos</h1><section class="contentcard"><h3>Encontre sua galera</h3><p class="muted">A lista de amigos e convites online será adicionada quando o NEXORA tiver contas e servidor multiplayer.</p><button class="secondary" onclick="alert('Convites de amigos ainda não estão disponíveis neste protótipo.')">Convidar amigos</button></section>`;
- if(page==="create") main.innerHTML=`<h1 class="page-title">Criar experiência</h1><section class="contentcard"><h3>Imagine seu próximo jogo</h3><label for="gameIdea">Nome da experiência</label><input class="field" id="gameIdea" placeholder="Ex.: Minha cidade fantástica"><label for="gameDesc">Descrição</label><input class="field" id="gameDesc" placeholder="Conte um pouco sobre seu jogo"><button class="action" onclick="submitIdea()">Enviar ideia</button><p class="muted">Este protótipo registra a ideia apenas nesta tela; publicar jogos ainda precisa de ferramentas e servidor.</p></section>`;
- if(page==="settings") main.innerHTML=`<h1 class="page-title">Configurações</h1><section class="contentcard"><h3>Perfil</h3><label for="playerName">Nome de exibição</label><input class="field" id="playerName" value="${playerName}"><button class="action" onclick="saveName()">Salvar nome</button><div class="notice">As configurações ficam somente nesta demonstração e podem ser reiniciadas ao recarregar a página.</div></section>`;
- if(page==="admin") main.innerHTML=`<h1 class="page-title">Administração NEXORA</h1><p class="muted">Painel demonstrativo para testar a moeda NEXO neste navegador.</p><section class="contentcard"><h3>Conceder NEXO de teste</h3><p>Saldo atual: <b>${balance} NEXO</b></p><label for="amount">Quantidade</label><input class="field" id="amount" type="number" min="1" max="1000000" placeholder="Ex.: 500"><button class="action" onclick="grantCoins()">Adicionar NEXO</button><div class="notice">Atenção: este painel não é protegido por login e altera apenas o saldo local de demonstração. Não use como economia real nem para contas de jogadores.</div></section>`;
-}
-function setIcon(icon){playerIcon=icon;document.getElementById("topAvatar").textContent=icon;render("avatar")}
-function saveName(){const v=document.getElementById("playerName").value.trim();if(v){playerName=v;document.getElementById("topAvatar").textContent=playerIcon==="N"?"N":playerIcon;render("settings");alert("Nome atualizado nesta demonstração.")}}
-function submitIdea(){const n=document.getElementById("gameIdea").value.trim();if(!n){alert("Digite um nome para sua experiência.");return}alert("Ideia recebida nesta demonstração: "+n)}
-function grantCoins(){const v=Number(document.getElementById("amount").value);if(!Number.isInteger(v)||v<1||v>1000000){alert("Digite um número inteiro entre 1 e 1.000.000.");return}balance+=v;updateBalance();render("admin");alert(`${v} NEXO adicionados ao saldo de demonstração.`)}
-document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>render(n.dataset.page)));
-const loginDialog=document.getElementById("loginDialog");
-function openLogin(){
-  const button = document.getElementById("googleBtn");
-  button.disabled = true;
-  button.textContent = "Conectando...";
 
-  auth.signInWithPopup(googleProvider)
-    .catch(error => {
-      console.error("Erro no login:", error);
-      alert("Não foi possível entrar com Google. Tente novamente.");
-    })
-    .finally(() => {
-      button.disabled = false;
-      button.textContent = auth.currentUser
-        ? "Conta conectada"
-        : "Continuar com Google";
-    });
+function render(page){
+ activePage=page;
+ document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page===page));
+
+ if(page==="home") main.innerHTML=`<section class="welcome"><div><h1>Seu próximo mundo<br>começa aqui.</h1><p>Explore experiências, encontre amigos e crie aventuras no NEXORA.</p></div><div class="orb">🌌</div></section><div class="sectionhead"><h2>Experiências em destaque</h2><span class="sub">DESCUBRA ALGO NOVO</span></div>${gameCards(games)}<section class="panel"><div><b>✦ NEXO — a moeda do NEXORA</b><p>Use NEXO em itens, acessórios e personalizações.</p></div><strong>Saldo: ${balance} NEXO</strong></section>`;
+
+ if(page==="discover") main.innerHTML=`<h1 class="page-title">Descobrir experiências</h1><p class="muted">Explore os mundos disponíveis no NEXORA.</p>${gameCards(games)}`;
+
+ if(page==="avatar") main.innerHTML=`
+ <h1 class="page-title">Loja de Bundles</h1>
+ <p class="muted">Escolha um estilo para seu personagem.</p>
+ <section class="contentcard">
+   <h2>Seu avatar</h2>
+   <div style="font-size:65px">${playerIcon==="N"?"🧑‍🚀":playerIcon}</div>
+   <b>${playerName}</b>
+ </section>
+ <div class="sectionhead"><h2>Bundles disponíveis</h2></div>
+ <div class="bundle-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
+   ${[
+     ["Classic","🧑‍🚀",0],
+     ["Retro","😎",100],
+     ["Robot","🤖",250],
+     ["Alien","👾",400],
+     ["Fox","🦊",150]
+   ].map(([name,emoji,price])=>`
+     <section class="contentcard">
+       <div style="font-size:55px;text-align:center">${emoji}</div>
+       <h3>${name}</h3>
+       <p>${price===0?"Grátis":price+" NEXO"}</p>
+       <button class="action" onclick="selectBundle('${emoji}',${price},'${name}')">
+         ${price===0?"Equipar":"Comprar"}
+       </button>
+     </section>
+   `).join("")}
+ </div>
+ <section class="contentcard">
+   <h3>Mapa de teste</h3>
+   <p class="muted">O mapa 3D será adicionado na próxima etapa.</p>
+ </section>`;
+
+ if(page==="friends") main.innerHTML=`<h1 class="page-title">Amigos</h1><section class="contentcard"><h3>Encontre sua galera</h3><p class="muted">A lista de amigos e convites online será adicionada quando o NEXORA tiver contas e servidor multiplayer.</p></section>`;
+
+ if(page==="create") main.innerHTML=`<h1 class="page-title">Criar experiência</h1><section class="contentcard"><h3>Imagine seu próximo jogo</h3><label for="gameIdea">Nome da experiência</label><input class="field" id="gameIdea" placeholder="Ex.: Minha cidade fantástica"><label for="gameDesc">Descrição</label><input class="field" id="gameDesc" placeholder="Conte um pouco sobre seu jogo"><button class="action" onclick="submitIdea()">Enviar ideia</button></section>`;
+
+ if(page==="settings") main.innerHTML=`<h1 class="page-title">Configurações</h1><section class="contentcard"><h3>Perfil</h3><label for="playerName">Nome de exibição</label><input class="field" id="playerName" value="${playerName}"><button class="action" onclick="saveName()">Salvar nome</button></section>`;
+
+ if(page==="admin") main.innerHTML=`<h1 class="page-title">Administração NEXORA</h1><p class="muted">Painel demonstrativo.</p><section class="contentcard"><h3>Conceder NEXO de teste</h3><p>Saldo atual: <b>${balance} NEXO</b></p><label for="amount">Quantidade</label><input class="field" id="amount" type="number" min="1" max="1000000"><button class="action" onclick="grantCoins()">Adicionar NEXO</button></section>`;
 }
 function closeLogin(){loginDialog.hidden=true;loginDialog.style.display="none";document.getElementById("googleBtn").focus()}
 document.getElementById("googleBtn").addEventListener("click",openLogin);
@@ -138,4 +154,40 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!loginDialog.hidden
 document.getElementById("search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();if(q){activePage="discover";document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page==="discover"));main.innerHTML=`<h1 class="page-title">Resultados da pesquisa</h1><p class="muted">Buscando por “${q.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}”</p>${gameCards(games.filter(g=>g.name.toLowerCase().includes(q)||g.type.toLowerCase().includes(q)))}`;}else render("home")});
 render("home");
 </script>
+ <!-- NEXORA - LOJA DE BUNDLES -->
+<section id="nexoraBundles" style="display:none;padding:24px;color:white;background:#17172b;border-radius:18px;margin:20px;">
+  <h2>🧍 Loja de Bundles</h2>
+  <p>Escolha um estilo para seu avatar!</p>
+
+  <div style="display:flex;flex-wrap:wrap;gap:15px;">
+    <article style="background:#292943;padding:18px;border-radius:14px;min-width:140px;">
+      <h3>Classic</h3>
+      <p>Estilo clássico</p>
+      <strong>GRÁTIS</strong>
+      <br><button onclick="alert('Bundle Classic selecionado!')">Selecionar</button>
+    </article>
+
+    <article style="background:#292943;padding:18px;border-radius:14px;min-width:140px;">
+      <h3>Retro</h3>
+      <p>Estilo retrô</p>
+      <strong>100 NEXO</strong>
+      <br><button onclick="alert('Bundle Retro selecionado!')">Selecionar</button>
+    </article>
+
+    <article style="background:#292943;padding:18px;border-radius:14px;min-width:140px;">
+      <h3>Robot</h3>
+      <p>Estilo robótico</p>
+      <strong>250 NEXO</strong>
+      <br><button onclick="alert('Bundle Robot selecionado!')">Selecionar</button>
+    </article>
+  </div>
+</section>
+
+<script>
+function abrirLojaBundles() {
+  const loja = document.getElementById("nexoraBundles");
+  loja.style.display = loja.style.display === "none" ? "block" : "none";
+}
+</script>
+<!-- FIM DA LOJA -->
 </body></html>
