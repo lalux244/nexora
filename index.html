@@ -240,6 +240,96 @@ footer {
   text-align:center;
   padding:25px;
 }
+
+/* CHAT GLOBAL */
+#chatToggle {
+  position:fixed;
+  right:20px;
+  bottom:20px;
+  z-index:20;
+  border-radius:50%;
+  width:60px;
+  height:60px;
+  font-size:25px;
+  box-shadow:0 5px 25px #0008;
+}
+#chatPanel {
+  display:none;
+  position:fixed;
+  right:20px;
+  bottom:92px;
+  z-index:19;
+  width:min(360px,calc(100vw - 30px));
+  height:480px;
+  max-height:70vh;
+  background:#191929;
+  border:1px solid #393952;
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 10px 40px #0009;
+  flex-direction:column;
+}
+#chatPanel.show { display:flex; }
+.chat-header {
+  padding:15px;
+  background:#29203f;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.chat-header button {
+  padding:6px 10px;
+  background:#403451;
+}
+#chatMessages {
+  flex:1;
+  overflow-y:auto;
+  padding:12px;
+}
+.chat-message {
+  background:#25253a;
+  padding:10px;
+  border-radius:10px;
+  margin-bottom:9px;
+  overflow-wrap:anywhere;
+}
+.chat-message strong {
+  color:#c7a8ff;
+  font-size:13px;
+}
+.chat-message p {
+  color:#f7f5ff;
+  margin:5px 0;
+  font-size:14px;
+}
+.chat-message small {
+  color:#88869d;
+  font-size:11px;
+}
+.chat-message button {
+  float:right;
+  padding:4px 7px;
+  font-size:11px;
+  background:#9b354f;
+}
+.chat-form {
+  display:flex;
+  gap:7px;
+  padding:10px;
+  border-top:1px solid #393952;
+}
+.chat-form input { min-width:0; }
+.chat-form button { padding:10px; }
+#announcementBox {
+  display:none;
+  margin-bottom:18px;
+  padding:15px;
+  border-radius:12px;
+  background:#30264b;
+  border:1px solid #8b5cf6;
+}
+#announcementBox strong { color:#d5baff; }
+
 @media(max-width:700px) {
   header { padding:0 10px; gap:8px; }
   .logo { font-size:18px; }
@@ -259,6 +349,8 @@ footer {
   .hero h1 { font-size:27px; }
   .balance { font-size:12px; padding:8px; }
   #googleBtn { font-size:12px; padding:9px; }
+  #chatToggle { right:12px; bottom:12px; }
+  #chatPanel { right:10px; bottom:82px; }
 }
 </style>
 </head>
@@ -287,7 +379,9 @@ footer {
   <button class="navbtn" onclick="render('admin')"><span>🛡️</span> Admin</button>
 </aside>
 
-<main id="main"></main>
+<main id="main">
+  <div id="announcementBox"></div>
+</main>
 </div>
 
 <footer>NEXORA © 2026 — Seu mundo, suas experiências.</footer>
@@ -303,8 +397,25 @@ footer {
   </div>
 </div>
 
+<button id="chatToggle" onclick="toggleChat()" title="Chat global">💬</button>
+
+<div id="chatPanel">
+  <div class="chat-header">
+    <strong>💬 Chat global NEXORA</strong>
+    <button onclick="toggleChat()">✕</button>
+  </div>
+  <div id="chatMessages">
+    <p>Entre com Google para participar do chat.</p>
+  </div>
+  <form class="chat-form" onsubmit="sendChatMessage(event)">
+    <input id="chatInput" maxlength="500" placeholder="Escreva uma mensagem..." autocomplete="off">
+    <button type="submit">Enviar</button>
+  </form>
+</div>
+
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
@@ -313,6 +424,7 @@ import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 const firebaseConfig = {
   apiKey: "AIzaSyBC7OgJZHuH_G8Lbdt_w9vpZH9ovrn2ZZI",
   authDomain: "nexora-67eab.firebaseapp.com",
+  databaseURL: "https://nexora-67eab-default-rtdb.firebaseio.com/",
   projectId: "nexora-67eab",
   storageBucket: "nexora-67eab.firebasestorage.app",
   messagingSenderId: "1035798195058",
@@ -320,19 +432,39 @@ const firebaseConfig = {
   measurementId: "G-L6YYSDB92P"
 };
 
+const ADMIN_EMAIL = "leonardocoelhoferreira30@gmail.com";
+
 let auth = null;
+let db = null;
 let currentUser = null;
+let chatRef = null;
+let announcementRef = null;
 
 try {
-  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+
   auth = firebase.auth();
+  db = firebase.database();
+
   window.nexoraAuth = auth;
+  window.nexoraDatabase = db;
+
+  chatRef = db.ref("nexora/chat");
+  announcementRef = db.ref("nexora/announcement");
 
   auth.onAuthStateChanged(user => {
     currentUser = user;
     updateLoginButton();
-    if (document.getElementById("main")) render(currentPage);
+    updateChatInterface();
+    updateAdminInterface();
+
+    if (document.getElementById("main")) {
+      render(currentPage);
+    }
   });
+
 } catch (error) {
   console.error("Firebase:", error);
 }
@@ -348,20 +480,27 @@ const defaultData = {
 
 function loadData() {
   try {
-    return {...defaultData,...JSON.parse(localStorage.getItem("nexoraData") || "{}")};
+    return {
+      ...defaultData,
+      ...JSON.parse(localStorage.getItem("nexoraData") || "{}")
+    };
   } catch {
     return {...defaultData};
   }
 }
 
 let data = loadData();
+
 function saveData() {
   localStorage.setItem("nexoraData",JSON.stringify(data));
   updateBalance();
 }
+
 function updateBalance() {
-  document.getElementById("coinBalance").textContent = data.coins;
+  const element = document.getElementById("coinBalance");
+  if (element) element.textContent = data.coins;
 }
+
 updateBalance();
 
 let currentPage = "home";
@@ -391,542 +530,6 @@ const bundles = [
   {id:"retro",name:"Retro",price:300,icon:"😎",color:0xeab308},
   {id:"galaxy",name:"Galáxia",price:400,icon:"🌌",color:0x8b5cf6}
 ];
-
-/* INTERFACE */
-function render(page) {
-  currentPage = page;
-  destroy3D();
-
-  document.querySelectorAll(".navbtn").forEach(b => b.classList.remove("active"));
-  const pages = ["home","discover","avatar","map","friends","create","shop","settings","admin"];
-  const index = pages.indexOf(page);
-  if (index >= 0) document.querySelectorAll(".navbtn")[index].classList.add("active");
-
-  const main = document.getElementById("main");
-
-  if (page === "home") {
-    main.innerHTML = `
-      <section class="hero">
-        <span class="tag">BEM-VINDO À NEXORA</span>
-        <h1>Seu próximo mundo começa aqui.</h1>
-        <p>Explore experiências, personalize seu avatar e descubra novos lugares.</p>
-        <div class="row">
-          <button onclick="render('discover')">Explorar mundos</button>
-          <button class="secondary" onclick="render('avatar')">Meu avatar</button>
-        </div>
-      </section>
-      <h2>Experiências em destaque</h2>
-      <div class="grid">${experienceCards(experiences.slice(0,3))}</div>
-      <h2>Personalize seu personagem</h2>
-      <div class="card">
-        <div class="profile">
-          <div class="profile-icon">${avatarIcon()}</div>
-          <div><strong>${escapeHTML(data.name)}</strong><p>Seu personagem NEXORA</p></div>
-        </div>
-        <button onclick="render('avatar')">Editar avatar</button>
-      </div>`;
-  }
-
-  if (page === "discover") {
-    main.innerHTML = `
-      <h1>🌎 Descobrir experiências</h1>
-      <p>Escolha um mundo para conhecer.</p>
-      <div class="grid">${experienceCards(experiences)}</div>`;
-  }
-
-  if (page === "avatar") {
-    main.innerHTML = `
-      <h1>🧍 Meu Avatar</h1>
-      <p>Veja seu personagem em 3D e escolha um visual.</p>
-      <div class="grid">
-        <div class="card">
-          <div class="avatar-preview" id="avatar3D"></div>
-          <p>Visual atual: <strong>${bundleName(data.avatar)}</strong></p>
-          <span class="tag">Pré-visualização 3D</span>
-        </div>
-        <div class="card">
-          <h2>Catálogo de personagens</h2>
-          <div class="grid">${bundleCards()}</div>
-        </div>
-      </div>`;
-    setTimeout(initAvatar3D,50);
-  }
-
-  if (page === "map") {
-    main.innerHTML = `
-      <h1>🗺️ Mundo NEXORA</h1>
-      <p>Explore o mapa de demonstração em 3D.</p>
-      <div id="mapCanvas"></div>
-      <div class="controls">
-        <strong>Controles:</strong> W = frente · S = trás · A = esquerda · D = direita · Espaço = pular.
-        <br>Use as teclas do teclado depois de clicar no mapa.
-      </div>
-      <p>Este é um mundo de demonstração local. Outros jogadores ainda não aparecem nele.</p>`;
-    setTimeout(initMap3D,50);
-  }
-
-  if (page === "friends") {
-    main.innerHTML = `
-      <h1>👥 Amigos</h1>
-      <div class="card">
-        <h2>Adicionar amigo</h2>
-        <p>Digite o nome de um jogador para guardar uma referência local.</p>
-        <div class="row">
-          <input id="friendName" placeholder="Nome do amigo">
-          <button onclick="addFriend()">Adicionar</button>
-        </div>
-        <p id="friendMessage"></p>
-      </div>
-      <h2>Lista de amigos</h2>
-      <div class="grid" id="friendList"></div>`;
-    showFriends();
-  }
-
-  if (page === "create") {
-    main.innerHTML = `
-      <h1>🛠️ Criar experiência</h1>
-      <div class="card">
-        <h2>Nova ideia</h2>
-        <input id="ideaName" placeholder="Nome da experiência">
-        <textarea id="ideaDescription" rows="4" style="margin-top:12px" placeholder="Descreva sua ideia..."></textarea>
-        <button style="margin-top:12px" onclick="submitIdea()">Enviar ideia</button>
-        <p id="ideaMessage"></p>
-      </div>
-      <h2>Minhas ideias</h2>
-      <div class="grid">${data.ideas.map(i=>`
-        <div class="card"><h3>${escapeHTML(i.name)}</h3><p>${escapeHTML(i.description)}</p></div>
-      `).join("") || "<p>Você ainda não enviou ideias.</p>"}</div>
-      <div class="notice">As ideias ficam salvas neste navegador. Publicar jogos de verdade exige uma plataforma de hospedagem própria.</div>`;
-  }
-
-  if (page === "shop") {
-    main.innerHTML = `
-      <h1>🛍️ Loja NEXORA</h1>
-      <p>Use seus NEXO para desbloquear visuais.</p>
-      <div class="notice">Saldo atual: ✦ ${data.coins} NEXO</div>
-      <div class="grid">${bundleCards()}</div>`;
-  }
-
-  if (page === "settings") {
-    main.innerHTML = `
-      <h1>⚙️ Configurações</h1>
-      <div class="card">
-        <h2>Perfil</h2>
-        <p>Nome de exibição</p>
-        <input id="nameInput" value="${escapeAttr(data.name)}" maxlength="24">
-        <button style="margin-top:12px" onclick="saveName()">Salvar nome</button>
-        <p id="nameMessage"></p>
-        <hr style="border-color:#333">
-        <h2>Conta Google</h2>
-        <p>${currentUser ? escapeHTML(currentUser.email || "Conectado") : "Você não está conectado."}</p>
-        ${currentUser ? '<button class="secondary" onclick="logout()">Sair da conta</button>' : '<button onclick="openLogin()">Entrar com Google</button>'}
-      </div>`;
-  }
-
-  if (page === "admin") {
-    main.innerHTML = `
-      <h1>🛡️ Administração</h1>
-      <div class="notice">Painel demonstrativo. A administração não é protegida por servidor nesta versão.</div>
-      <div class="card">
-        <h2>Adicionar NEXO localmente</h2>
-        <p>Esta alteração afeta apenas os dados deste navegador.</p>
-        <input id="grantAmount" type="number" min="1" max="10000" placeholder="Quantidade">
-        <button style="margin-top:12px" onclick="grantCoins()">Adicionar NEXO</button>
-        <p id="adminMessage"></p>
-      </div>`;
-  }
-}
-
-function experienceCards(items) {
-  return items.map((g,i)=>`
-    <div class="card">
-      <div class="bundle-art">${g.icon}</div>
-      <h3>${escapeHTML(g.name)}</h3>
-      <span class="tag">${escapeHTML(g.category)}</span>
-      <p>${escapeHTML(g.description)}</p>
-      <button onclick="openExperience(${i})">Ver experiência</button>
-    </div>`).join("");
-}
-
-function openExperience(i) {
-  const g = experiences[i];
-  if (!g) return;
-  alert(g.name + "\\n\\n" + g.description + "\\n\\nEsta experiência ainda é uma demonstração.");
-}
-
-function bundleCards() {
-  return bundles.map(b=>{
-    const owned = data.owned.includes(b.id);
-    const equipped = data.avatar === b.id;
-    return `
-      <div class="card">
-        <div class="bundle-art">${b.icon}</div>
-        <h3>${b.name}</h3>
-        <p>${b.price === 0 ? "Grátis" : "✦ "+b.price+" NEXO"}</p>
-        ${equipped
-          ? '<button class="secondary" disabled>Equipado</button>'
-          : owned
-            ? `<button onclick="selectBundle('${b.id}')">Equipar</button>`
-            : `<button onclick="selectBundle('${b.id}')">Comprar</button>`}
-      </div>`;
-  }).join("");
-}
-
-function bundleName(id) {
-  return bundles.find(b=>b.id===id)?.name || "Clássico";
-}
-function avatarIcon() {
-  return bundles.find(b=>b.id===data.avatar)?.icon || "🧑";
-}
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g,c=>({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  }[c]));
-}
-function escapeAttr(value) { return escapeHTML(value); }
-
-/* LOJA E PERFIL */
-window.selectBundle = function(id) {
-  const b = bundles.find(x=>x.id===id);
-  if (!b) return;
-  if (!data.owned.includes(id)) {
-    if (data.coins < b.price) {
-      alert("Você não tem NEXO suficiente!");
-      return;
-    }
-    data.coins -= b.price;
-    data.owned.push(id);
-  }
-  data.avatar = id;
-  saveData();
-  render(currentPage);
-};
-
-window.saveName = function() {
-  const field = document.getElementById("nameInput");
-  const value = field.value.trim();
-  if (!value) return;
-  data.name = value.slice(0,24);
-  saveData();
-  document.getElementById("nameMessage").textContent = "Nome salvo!";
-};
-
-window.submitIdea = function() {
-  const name = document.getElementById("ideaName").value.trim();
-  const description = document.getElementById("ideaDescription").value.trim();
-  if (!name || !description) {
-    document.getElementById("ideaMessage").textContent = "Preencha os dois campos.";
-    return;
-  }
-  data.ideas.push({name:name.slice(0,60),description:description.slice(0,500)});
-  saveData();
-  render("create");
-};
-
-window.grantCoins = function() {
-  const amount = Number(document.getElementById("grantAmount").value);
-  if (!Number.isInteger(amount) || amount < 1 || amount > 10000) {
-    document.getElementById("adminMessage").textContent = "Digite um valor entre 1 e 10000.";
-    return;
-  }
-  data.coins += amount;
-  saveData();
-  document.getElementById("adminMessage").textContent = "NEXO adicionado neste navegador.";
-};
-
-window.addFriend = function() {
-  const field = document.getElementById("friendName");
-  const name = field.value.trim();
-  if (!name) return;
-  let friends = JSON.parse(localStorage.getItem("nexoraFriends") || "[]");
-  if (friends.includes(name)) {
-    document.getElementById("friendMessage").textContent = "Esse nome já está na lista.";
-    return;
-  }
-  friends.push(name.slice(0,30));
-  localStorage.setItem("nexoraFriends",JSON.stringify(friends));
-  field.value = "";
-  showFriends();
-};
-
-function showFriends() {
-  const list = document.getElementById("friendList");
-  if (!list) return;
-  const friends = JSON.parse(localStorage.getItem("nexoraFriends") || "[]");
-  list.innerHTML = friends.map(name=>`
-    <div class="card">👤 ${escapeHTML(name)}</div>
-  `).join("") || "<p>Nenhum amigo adicionado ainda.</p>";
-}
-
-/* LOGIN GOOGLE */
-window.openLogin = function() {
-  document.getElementById("loginDialog").classList.add("show");
-};
-window.closeLogin = function() {
-  document.getElementById("loginDialog").classList.remove("show");
-};
-window.loginGoogle = async function() {
-  const message = document.getElementById("loginMessage");
-  if (!auth) {
-    message.textContent = "O Firebase não foi carregado. Verifique a conexão.";
-    return;
-  }
-  try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    await auth.signInWithPopup(provider);
-    closeLogin();
-  } catch(error) {
-    console.error(error);
-    message.textContent = "Não foi possível entrar: " + error.message;
-  }
-};
-window.logout = async function() {
-  if (auth) await auth.signOut();
-};
-function updateLoginButton() {
-  const btn = document.getElementById("googleBtn");
-  if (!btn) return;
-  btn.textContent = currentUser ? "Minha conta" : "Entrar";
-  btn.onclick = () => currentUser ? render("settings") : openLogin();
-}
-
-/* AVATAR 3D */
-function destroy3D() {
-  if (avatarRenderer) {
-    avatarRenderer.dispose();
-    avatarRenderer = null;
-  }
-  if (mapAnimation) cancelAnimationFrame(mapAnimation);
-  if (mapRenderer) {
-    mapRenderer.dispose();
-    mapRenderer = null;
-  }
-  mapKeys = {};
-}
-
-function createCharacter(type) {
-  const group = new THREE.Group();
-  const color = bundles.find(b=>b.id===type)?.color || 0x8b5cf6;
-  const material = new THREE.MeshStandardMaterial({color,roughness:.7});
-  const dark = new THREE.MeshStandardMaterial({color:0x252238});
-  const skin = new THREE.MeshStandardMaterial({
-    color:type==="alien"?0x70e58a:0xf1c6a4
-  });
-  const addBox = (w,h,d,x,y,z,mat) => {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
-    mesh.position.set(x,y,z);
-    group.add(mesh);
-    return mesh;
-  };
-
-  if (type === "alien") {
-    const head = new THREE.Mesh(
-      new THREE.SphereGeometry(.48,24,24),
-      skin
-    );
-    head.scale.set(1,1.15,.8);
-    head.position.y=1.8;
-    group.add(head);
-    addBox(.12,.1,.08,-.17,1.85,.38,dark);
-    addBox(.12,.1,.08,.17,1.85,.38,dark);
-  } else {
-    addBox(.85,.8,.5,0,1.8,0,material);
-    addBox(.13,.1,.07,-.18,1.85,.27,dark);
-    addBox(.13,.1,.07,.18,1.85,.27,dark);
-  }
-
-  addBox(.75,.85,.4,0,1.05,0,material);
-  addBox(.25,.8,.28,-.55,1.05,0,skin);
-  addBox(.25,.8,.28,.55,1.05,0,skin);
-  addBox(.3,.8,.32,-.2,.35,0,dark);
-  addBox(.3,.8,.32,.2,.35,0,dark);
-
-  if (type === "robot") {
-    addBox(.95,.12,.6,0,2.25,0,dark);
-    addBox(.12,.12,.12,-.18,1.85,.3,new THREE.MeshStandardMaterial({color:0x22eaff,emissive:0x116677}));
-    addBox(.12,.12,.12,.18,1.85,.3,new THREE.MeshStandardMaterial({color:0x22eaff,emissive:0x116677}));
-  }
-  if (type === "fox") {
-    const earGeo = new THREE.ConeGeometry(.18,.45,4);
-    [-.28,.28].forEach(x=>{
-      const ear = new THREE.Mesh(earGeo,material);
-      ear.position.set(x,2.45,0);
-      group.add(ear);
-    });
-  }
-  if (type === "galaxy") {
-    const stars = new THREE.MeshStandardMaterial({color:0xd8b4fe,emissive:0x542a8c});
-    addBox(.9,.9,.52,0,1.8,0,stars);
-  }
-  return group;
-}
-
-function initAvatar3D() {
-  const container = document.getElementById("avatar3D");
-  if (!container) return;
-  try {
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x25203b);
-    const camera = new THREE.PerspectiveCamera(40,container.clientWidth/280,.1,100);
-    camera.position.set(3,2.5,5);
-    camera.lookAt(0,1.2,0);
-
-    avatarRenderer = new THREE.WebGLRenderer({antialias:true,alpha:true});
-    avatarRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
-    avatarRenderer.setSize(container.clientWidth,280);
-    container.appendChild(avatarRenderer.domElement);
-
-    scene.add(new THREE.HemisphereLight(0xffffff,0x5b477a,2));
-    const light = new THREE.DirectionalLight(0xffffff,2);
-    light.position.set(3,5,4);
-    scene.add(light);
-
-    const floor = new THREE.Mesh(
-      new THREE.CircleGeometry(2,48),
-      new THREE.MeshStandardMaterial({color:0x40345c})
-    );
-    floor.rotation.x=-Math.PI/2;
-    floor.position.y=-.1;
-    scene.add(floor);
-
-    const character = createCharacter(data.avatar);
-    scene.add(character);
-
-    function animate() {
-      if (!avatarRenderer || !document.getElementById("avatar3D")) return;
-      character.rotation.y += .008;
-      avatarRenderer.render(scene,camera);
-      requestAnimationFrame(animate);
-    }
-    animate();
-  } catch(error) {
-    console.error(error);
-    container.textContent = "Não foi possível carregar a visualização 3D.";
-  }
-}
-
-/* MAPA 3D COM MOVIMENTAÇÃO */
-function initMap3D() {
-  const container = document.getElementById("mapCanvas");
-  if (!container) return;
-  try {
-    mapScene = new THREE.Scene();
-    mapScene.background = new THREE.Color(0x91b8df);
-    mapScene.fog = new THREE.Fog(0x91b8df,15,45);
-
-    mapCamera = new THREE.PerspectiveCamera(
-      65,container.clientWidth/430,.1,100
-    );
-    mapCamera.position.set(0,5,8);
-
-    mapRenderer = new THREE.WebGLRenderer({antialias:true});
-    mapRenderer.setPixelRatio(Math.min(devicePixelRatio,2));
-    mapRenderer.setSize(container.clientWidth,430);
-    container.appendChild(mapRenderer.domElement);
-
-    mapScene.add(new THREE.HemisphereLight(0xffffff,0x657a50,2));
-    const sun = new THREE.DirectionalLight(0xffffff,2);
-    sun.position.set(5,10,5);
-    mapScene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(50,50),
-      new THREE.MeshStandardMaterial({color:0x4a9b61})
-    );
-    ground.rotation.x=-Math.PI/2;
-    mapScene.add(ground);
-
-    const grid = new THREE.GridHelper(50,50,0x527a5b,0x527a5b);
-    grid.position.y=.02;
-    mapScene.add(grid);
-
-    for (let i=0;i<18;i++) {
-      const x=(Math.random()-.5)*35;
-      const z=(Math.random()-.5)*35;
-      if (Math.abs(x)<3 && Math.abs(z)<3) continue;
-      const height=1+Math.random()*3;
-      const building=new THREE.Mesh(
-        new THREE.BoxGeometry(2,height,2),
-        new THREE.MeshStandardMaterial({color:[0x9b85c9,0x7f9fbd,0xd6a37d][i%3]})
-      );
-      building.position.set(x,height/2,z);
-      mapScene.add(building);
-    }
-
-    mapPlayer=createCharacter(data.avatar);
-    mapScene.add(mapPlayer);
-    mapPlayer.position.set(0,0,0);
-
-    const followOffset=new THREE.Vector3(0,5,8);
-    const onDown=e=>{
-      if (["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) e.preventDefault();
-      mapKeys[e.code]=true;
-    };
-    const onUp=e=>{mapKeys[e.code]=false;};
-    window.addEventListener("keydown",onDown);
-    window.addEventListener("keyup",onUp);
-    window.addEventListener("blur",()=>mapKeys={});
-
-    function animateMap() {
-      if (!mapRenderer || !document.getElementById("mapCanvas")) return;
-      mapAnimation=requestAnimationFrame(animateMap);
-      const dt=Math.min(mapClock.getDelta(),.05);
-      const speed=5*dt;
-      let dx=0,dz=0;
-
-      if(mapKeys.KeyW || mapKeys.ArrowUp) dz-=1;
-      if(mapKeys.KeyS || mapKeys.ArrowDown) dz+=1;
-      if(mapKeys.KeyA || mapKeys.ArrowLeft) dx-=1;
-      if(mapKeys.KeyD || mapKeys.ArrowRight) dx+=1;
-
-      const moving=dx!==0 || dz!==0;
-      if(moving) {
-        const length=Math.hypot(dx,dz);
-        dx/=length; dz/=length;
-        mapPlayer.position.x+=dx*speed;
-        mapPlayer.position.z+=dz*speed;
-        mapPlayer.rotation.y=Math.atan2(dx,dz);
-      }
-      mapPlayer.position.x=THREE.MathUtils.clamp(mapPlayer.position.x,-23,23);
-      mapPlayer.position.z=THREE.MathUtils.clamp(mapPlayer.position.z,-23,23);
-
-      if(mapKeys.Space && mapPlayer.position.y<=.01) {
-        mapPlayer.userData.jump=5;
-      }
-      if(mapPlayer.userData.jump>0) {
-        mapPlayer.position.y+=mapPlayer.userData.jump*dt;
-        mapPlayer.userData.jump-=12*dt;
-      } else {
-        mapPlayer.position.y=0;
-        mapPlayer.userData.jump=0;
-      }
-
-      const target=mapPlayer.position.clone().add(followOffset);
-      mapCamera.position.lerp(target,.08);
-      mapCamera.lookAt(mapPlayer.position.x,mapPlayer.position.y+1, mapPlayer.position.z);
-      mapRenderer.render(mapScene,mapCamera);
-    }
-    animateMap();
-
-  } catch(error) {
-    console.error(error);
-    container.textContent="Não foi possível carregar o mapa 3D. Verifique a conexão.";
-  }
-}
-
-/* INÍCIO */
-window.render = render;
-render("home");
-updateLoginButton();
-
-window.addEventListener("resize",()=>{
-  if (currentPage==="avatar") {
-    render("avatar");
-  } else if (currentPage==="map") {
-    render("map");
-  }
-});
 </script>
 </body>
 </html>
