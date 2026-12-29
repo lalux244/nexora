@@ -44,17 +44,12 @@ footer{color:var(--muted);font-size:12px;padding:28px 4px}
 </div>
 <div id="loginDialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden style="position:fixed;inset:0;background:#10102099;z-index:10;display:none;align-items:center;justify-content:center;padding:18px">
  <section style="background:white;color:#171923;border-radius:18px;padding:24px;max-width:430px;width:100%;box-shadow:0 20px 70px #0004">
-  <div class="rowline" style="justify-content:space-between"><h2 id="loginTitle" style="margin:0">Entrar no NEXORA</h2><button type="button" class="secondary" id="closeLogin" aria-label="Fechar">✕</button></div>
-  <p class="muted">O login com Google ainda precisa ser configurado para este site. Nenhuma conta será conectada até essa etapa ser concluída.</p>
-  <ol class="muted" style="padding-left:20px;line-height:1.7">
-   <li>Criar um projeto no Google Cloud Console.</li>
-   <li>Configurar a tela de consentimento OAuth.</li>
-   <li>Criar um ID de cliente OAuth para aplicação Web.</li>
-   <li>Adicionar o domínio publicado do NEXORA aos domínios e origens autorizados.</li>
-   <li>Conectar a autenticação a um backend seguro para validar as credenciais.</li>
-  </ol>
-  <p class="notice">Por segurança, não coloque chaves privadas ou segredos OAuth dentro deste arquivo HTML.</p>
-  <button type="button" class="action" id="closeLogin2">Entendi</button>
+  <div class="rowline" style="justify-content:space-between">
+   <h2 id="loginTitle" style="margin:0">Login NEXORA</h2>
+   <button type="button" class="secondary" id="closeLogin" aria-label="Fechar">✕</button>
+  </div>
+  <p id="loginMessage" class="muted">Aguarde...</p>
+  <button type="button" class="action" id="closeLogin2">Fechar</button>
  </section>
 </div>
 <script>
