@@ -52,7 +52,40 @@ footer{color:var(--muted);font-size:12px;padding:28px 4px}
   <button type="button" class="action" id="closeLogin2">Fechar</button>
  </section>
 </div>
+ <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script>
+ const firebaseConfig = {
+  apiKey: "AIzaSyBC7OgJZHuH_G8Lbdt_w9vpZH9ovrn2ZZI",
+  authDomain: "nexora-67eab.firebaseapp.com",
+  projectId: "nexora-67eab",
+  storageBucket: "nexora-67eab.firebasestorage.app",
+  messagingSenderId: "1035798195058",
+  appId: "1:1035798195058:web:2cf37dfa28bdad8d4d4beb",
+  measurementId: "G-L6YYSDB92P"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+ auth.onAuthStateChanged(user => {
+  const button = document.getElementById("googleBtn");
+  const avatar = document.getElementById("topAvatar");
+
+  if (user) {
+    button.textContent = "Sair da conta";
+    avatar.textContent = user.displayName
+      ? user.displayName.charAt(0).toUpperCase()
+      : "N";
+
+    playerName = user.displayName || "Jogador";
+  } else {
+    button.textContent = "Continuar com Google";
+    avatar.textContent = "N";
+    playerName = "Visitante";
+  }
+});
 const games=[
  {name:"Neon City RP",type:"Mundo social",emoji:"🏙️",cls:"g1"},
  {name:"Ilha Selvagem",type:"Aventura",emoji:"🌴",cls:"g2"},
@@ -79,7 +112,23 @@ function submitIdea(){const n=document.getElementById("gameIdea").value.trim();i
 function grantCoins(){const v=Number(document.getElementById("amount").value);if(!Number.isInteger(v)||v<1||v>1000000){alert("Digite um número inteiro entre 1 e 1.000.000.");return}balance+=v;updateBalance();render("admin");alert(`${v} NEXO adicionados ao saldo de demonstração.`)}
 document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>render(n.dataset.page)));
 const loginDialog=document.getElementById("loginDialog");
-function openLogin(){loginDialog.hidden=false;loginDialog.style.display="flex";document.getElementById("closeLogin2").focus()}
+function openLogin(){
+  const button = document.getElementById("googleBtn");
+  button.disabled = true;
+  button.textContent = "Conectando...";
+
+  auth.signInWithPopup(googleProvider)
+    .catch(error => {
+      console.error("Erro no login:", error);
+      alert("Não foi possível entrar com Google. Tente novamente.");
+    })
+    .finally(() => {
+      button.disabled = false;
+      button.textContent = auth.currentUser
+        ? "Conta conectada"
+        : "Continuar com Google";
+    });
+}
 function closeLogin(){loginDialog.hidden=true;loginDialog.style.display="none";document.getElementById("googleBtn").focus()}
 document.getElementById("googleBtn").addEventListener("click",openLogin);
 document.getElementById("closeLogin").addEventListener("click",closeLogin);
