@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXORA — Descubra, jogue, crie</title>
+<style>
+:root{--bg:#f5f6fa;--ink:#171923;--muted:#74798a;--line:#e7e9f0;--blue:#625bff;--card:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,Arial,sans-serif}
+header{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:22px;padding:0 25px;position:sticky;top:0;z-index:2}
+.logo{font-weight:950;font-size:23px;letter-spacing:-1.4px;white-space:nowrap}.logo span{color:var(--blue)}
+.search{flex:1;max-width:520px;background:#f3f4f8;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;gap:8px;align-items:center}.search input{border:0;background:transparent;outline:0;width:100%;font:inherit}
+.right{margin-left:auto;display:flex;align-items:center;gap:10px}.coin{background:#fff8dd;color:#755400;border-radius:20px;padding:8px 13px;font-weight:800;white-space:nowrap}
+button{border:0;border-radius:11px;padding:10px 14px;font-weight:750;cursor:pointer;font:inherit}button:focus-visible,.nav:focus-visible{outline:3px solid #aaa5ff;outline-offset:2px}.google{background:#171923;color:#fff;white-space:nowrap}.avatar{width:37px;height:37px;border-radius:50%;background:linear-gradient(135deg,#b4a7ff,#5d5bff);display:grid;place-items:center;color:white;font-weight:900}
+.layout{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 72px)}aside{padding:24px 16px;border-right:1px solid var(--line);background:#fff}
+.nav{display:flex;gap:12px;align-items:center;padding:12px 14px;margin:4px 0;border-radius:11px;color:#626779;font-weight:650;cursor:pointer}.nav:hover{background:#f4f3ff}.nav.active{background:#eeedff;color:var(--blue)}
+main{padding:30px;max-width:1400px;width:100%;margin:auto}.welcome{background:linear-gradient(115deg,#25234f,#625bff 70%,#8b7cff);color:white;border-radius:22px;padding:30px 32px;display:flex;align-items:center;justify-content:space-between;overflow:hidden;min-height:190px}
+.welcome h1{font-size:34px;line-height:1.1;margin:0 0 10px;letter-spacing:-1px}.welcome p{margin:0;color:#e2e0ff}.orb{font-size:76px;filter:drop-shadow(0 12px 20px #24205a66)}
+.sectionhead{display:flex;align-items:center;justify-content:space-between;margin:30px 0 14px}.sectionhead h2{margin:0;font-size:21px}.sub{color:var(--muted);font-size:13px}
+.games{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}.game{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 4px 14px #22222208}.thumb{height:135px;display:grid;place-items:center;font-size:48px}.g1{background:linear-gradient(135deg,#8ed8ff,#526bdb)}.g2{background:linear-gradient(135deg,#a5edc0,#198b76)}.g3{background:linear-gradient(135deg,#ffd18b,#f07855)}.g4{background:linear-gradient(135deg,#d5b4ff,#7753c8)}.gameinfo{padding:13px}.gameinfo b{display:block;margin-bottom:3px}.gameinfo small{color:var(--muted)}.play{background:#eeedff;color:var(--blue);margin-top:10px;padding:8px 12px}
+.panel,.contentcard{margin-top:20px;background:white;border:1px solid var(--line);border-radius:16px;padding:20px}.panel{display:flex;align-items:center;justify-content:space-between;gap:16px}.panel p,.muted{margin:3px 0 0;color:var(--muted);font-size:13px}
+.page-title{font-size:27px;margin:0 0 5px}.action{background:var(--blue);color:white}.secondary{background:#f0efff;color:var(--blue)}.field{display:block;width:100%;max-width:420px;border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0 14px;font:inherit}.rowline{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.notice{margin-top:14px;padding:12px;border-radius:10px;background:#f3f2ff;color:#514bb2;font-size:13px}
+footer{color:var(--muted);font-size:12px;padding:28px 4px}
+@media(max-width:900px){.games{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:68px 1fr}aside{padding:16px 8px}.nav{justify-content:center;font-size:0}.nav span{font-size:18px}main{padding:18px}.search{display:none}}
+@media(max-width:520px){header{padding:0 12px;gap:8px}.coin{display:none}.google{font-size:12px;padding:9px}.games{gap:10px}.thumb{height:105px}.welcome{padding:22px}.welcome h1{font-size:27px}.orb{font-size:48px}.panel{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">NEXO<span>RA</span></div>
+ <label class="search">⌕ <input id="search" placeholder="Pesquisar experiências..." aria-label="Pesquisar experiências"></label>
+ <div class="right"><div class="coin">✦ <span id="coinBalance">0</span> NEXO</div><button class="google" id="googleBtn" type="button">Continuar com Google</button><div class="avatar" id="topAvatar">N</div></div>
+</header>
+<div class="layout">
+<aside>
+ <div class="nav active" data-page="home"><span>⌂</span> Início</div>
+ <div class="nav" data-page="discover"><span>▦</span> Descobrir</div>
+ <div class="nav" data-page="avatar"><span>♙</span> Avatar</div>
+ <div class="nav" data-page="friends"><span>♧</span> Amigos</div>
+ <div class="nav" data-page="create"><span>✚</span> Criar</div>
+ <div class="nav" data-page="settings"><span>⚙</span> Configurações</div>
+ <div class="nav" data-page="admin"><span>✦</span> Administração</div>
+</aside>
+<main id="main"></main>
+</div>
+<div id="loginDialog" role="dialog" aria-modal="true" aria-labelledby="loginTitle" hidden style="position:fixed;inset:0;background:#10102099;z-index:10;display:none;align-items:center;justify-content:center;padding:18px">
+ <section style="background:white;color:#171923;border-radius:18px;padding:24px;max-width:430px;width:100%;box-shadow:0 20px 70px #0004">
+  <div class="rowline" style="justify-content:space-between"><h2 id="loginTitle" style="margin:0">Entrar no NEXORA</h2><button type="button" class="secondary" id="closeLogin" aria-label="Fechar">✕</button></div>
+  <p class="muted">O login com Google ainda precisa ser configurado para este site. Nenhuma conta será conectada até essa etapa ser concluída.</p>
+  <ol class="muted" style="padding-left:20px;line-height:1.7">
+   <li>Criar um projeto no Google Cloud Console.</li>
+   <li>Configurar a tela de consentimento OAuth.</li>
+   <li>Criar um ID de cliente OAuth para aplicação Web.</li>
+   <li>Adicionar o domínio publicado do NEXORA aos domínios e origens autorizados.</li>
+   <li>Conectar a autenticação a um backend seguro para validar as credenciais.</li>
+  </ol>
+  <p class="notice">Por segurança, não coloque chaves privadas ou segredos OAuth dentro deste arquivo HTML.</p>
+  <button type="button" class="action" id="closeLogin2">Entendi</button>
+ </section>
+</div>
+<script>
+const games=[
+ {name:"Neon City RP",type:"Mundo social",emoji:"🏙️",cls:"g1"},
+ {name:"Ilha Selvagem",type:"Aventura",emoji:"🌴",cls:"g2"},
+ {name:"Corrida Maluca",type:"Corrida",emoji:"🏁",cls:"g3"},
+ {name:"Obby Cósmico",type:"Parkour",emoji:"🪐",cls:"g4"}
+];
+let balance=0, playerName="Visitante", playerIcon="N", activePage="home";
+const main=document.getElementById("main");
+function updateBalance(){document.getElementById("coinBalance").textContent=balance}
+function gameCards(list){return `<section class="games">${list.map(g=>`<article class="game"><div class="thumb ${g.cls}">${g.emoji}</div><div class="gameinfo"><b>${g.name}</b><small>🌐 ${g.type} · Em breve</small><br><button class="play" onclick="alert('A experiência ${g.name} ainda está em construção!')">Ver experiência</button></div></article>`).join("")}</section>`}
+function render(page){
+ activePage=page;document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page===page));
+ if(page==="home") main.innerHTML=`<section class="welcome"><div><h1>Seu próximo mundo<br>começa aqui.</h1><p>Explore experiências, encontre amigos e crie aventuras no NEXORA.</p></div><div class="orb">🌌</div></section><div class="sectionhead"><h2>Experiências em destaque</h2><span class="sub">DESCUBRA ALGO NOVO</span></div>${gameCards(games)}<section class="panel"><div><b>✦ NEXO — a moeda do NEXORA</b><p>Use NEXO em itens, acessórios e personalizações quando a loja estiver disponível.</p></div><strong>Saldo: ${balance} NEXO</strong></section>`;
+ if(page==="discover") main.innerHTML=`<h1 class="page-title">Descobrir experiências</h1><p class="muted">Explore os mundos disponíveis no NEXORA.</p>${gameCards(games)}`;
+ if(page==="avatar") main.innerHTML=`<h1 class="page-title">Meu avatar</h1><p class="muted">Personalize sua identidade no NEXORA.</p><section class="contentcard"><div style="font-size:70px">${playerIcon==="N"?"🧑‍🚀":playerIcon}</div><h2>${playerName}</h2><p class="muted">Escolha um ícone para seu perfil:</p><div class="rowline">${["🧑‍🚀","😎","🐱","🤖","🦊","👾"].map(x=>`<button class="secondary" onclick="setIcon('${x}')">${x}</button>`).join("")}</div></section>`;
+ if(page==="friends") main.innerHTML=`<h1 class="page-title">Amigos</h1><section class="contentcard"><h3>Encontre sua galera</h3><p class="muted">A lista de amigos e convites online será adicionada quando o NEXORA tiver contas e servidor multiplayer.</p><button class="secondary" onclick="alert('Convites de amigos ainda não estão disponíveis neste protótipo.')">Convidar amigos</button></section>`;
+ if(page==="create") main.innerHTML=`<h1 class="page-title">Criar experiência</h1><section class="contentcard"><h3>Imagine seu próximo jogo</h3><label for="gameIdea">Nome da experiência</label><input class="field" id="gameIdea" placeholder="Ex.: Minha cidade fantástica"><label for="gameDesc">Descrição</label><input class="field" id="gameDesc" placeholder="Conte um pouco sobre seu jogo"><button class="action" onclick="submitIdea()">Enviar ideia</button><p class="muted">Este protótipo registra a ideia apenas nesta tela; publicar jogos ainda precisa de ferramentas e servidor.</p></section>`;
+ if(page==="settings") main.innerHTML=`<h1 class="page-title">Configurações</h1><section class="contentcard"><h3>Perfil</h3><label for="playerName">Nome de exibição</label><input class="field" id="playerName" value="${playerName}"><button class="action" onclick="saveName()">Salvar nome</button><div class="notice">As configurações ficam somente nesta demonstração e podem ser reiniciadas ao recarregar a página.</div></section>`;
+ if(page==="admin") main.innerHTML=`<h1 class="page-title">Administração NEXORA</h1><p class="muted">Painel demonstrativo para testar a moeda NEXO neste navegador.</p><section class="contentcard"><h3>Conceder NEXO de teste</h3><p>Saldo atual: <b>${balance} NEXO</b></p><label for="amount">Quantidade</label><input class="field" id="amount" type="number" min="1" max="1000000" placeholder="Ex.: 500"><button class="action" onclick="grantCoins()">Adicionar NEXO</button><div class="notice">Atenção: este painel não é protegido por login e altera apenas o saldo local de demonstração. Não use como economia real nem para contas de jogadores.</div></section>`;
+}
+function setIcon(icon){playerIcon=icon;document.getElementById("topAvatar").textContent=icon;render("avatar")}
+function saveName(){const v=document.getElementById("playerName").value.trim();if(v){playerName=v;document.getElementById("topAvatar").textContent=playerIcon==="N"?"N":playerIcon;render("settings");alert("Nome atualizado nesta demonstração.")}}
+function submitIdea(){const n=document.getElementById("gameIdea").value.trim();if(!n){alert("Digite um nome para sua experiência.");return}alert("Ideia recebida nesta demonstração: "+n)}
+function grantCoins(){const v=Number(document.getElementById("amount").value);if(!Number.isInteger(v)||v<1||v>1000000){alert("Digite um número inteiro entre 1 e 1.000.000.");return}balance+=v;updateBalance();render("admin");alert(`${v} NEXO adicionados ao saldo de demonstração.`)}
+document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>render(n.dataset.page)));
+const loginDialog=document.getElementById("loginDialog");
+function openLogin(){loginDialog.hidden=false;loginDialog.style.display="flex";document.getElementById("closeLogin2").focus()}
+function closeLogin(){loginDialog.hidden=true;loginDialog.style.display="none";document.getElementById("googleBtn").focus()}
+document.getElementById("googleBtn").addEventListener("click",openLogin);
+document.getElementById("closeLogin").addEventListener("click",closeLogin);
+document.getElementById("closeLogin2").addEventListener("click",closeLogin);
+loginDialog.addEventListener("click",e=>{if(e.target===loginDialog)closeLogin()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!loginDialog.hidden)closeLogin()});
+document.getElementById("search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();if(q){activePage="discover";document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.page==="discover"));main.innerHTML=`<h1 class="page-title">Resultados da pesquisa</h1><p class="muted">Buscando por “${q.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}”</p>${gameCards(games.filter(g=>g.name.toLowerCase().includes(q)||g.type.toLowerCase().includes(q)))}`;}else render("home")});
+render("home");
+</script>
+</body></html>
